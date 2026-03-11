@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 心动盲盒大富翁</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #ffeef8 0%, #ffe0f0 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* 标题 */
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #ff6b9d;
+            font-size: 28px;
+            text-shadow: 2px 2px 4px rgba(255, 107, 157, 0.3);
+        }
+
+        /* 主布局 */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 棋盘区域 */
+        .board-section {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(255, 107, 157, 0.2);
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            text-align: center;
+            padding: 4px;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .cell:hover {
+            transform: scale(1.05);
+        }
+
+        .cell.start {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #333;
+        }
+
+        .cell.normal {
+            background: linear-gradient(135deg, #ffe0f0, #ffcce0);
+            color: #ff6b9d;
+        }
+
+        .cell.reward {
+            background: linear-gradient(135deg, #ff9a9e, #fecfef);
+            color: #fff;
+        }
+
+        .cell.interaction {
+            background: linear-gradient(135deg, #ff6b9d, #ff8fab);
+            color: #fff;
+        }
+
+        .cell.talent {
+            background: linear-gradient(135deg, #a8edea, #fed6e3);
+            color: #5a5a5a;
+        }
+
+        .cell.truth {
+            background: linear-gradient(135deg, #d299c2, #fef9d7);
+            color: #fff;
+        }
+
+        .cell.chance {
+            background: linear-gradient(135deg, #89f7fe, #66a6ff);
+            color: #fff;
+        }
+
+        .cell.end {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .cell-number {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 10px;
+            opacity: 0.6;
+        }
+
+        .cell-icon {
+            font-size: 20px;
+            margin-bottom: 2px;
+        }
+
+        .cell-text {
+            font-size: 11px;
+            line-height: 1.2;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        /* 玩家棋子 */
+        .player-piece {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            border: 2px solid white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            z-index: 10;
+            transition: all 0.5s ease;
+        }
+
+        .player-piece.p1 { background: #ff6b6b; }
+        .player-piece.p2 { background: #4ecdc4; }
+        .player-piece.p3 { background: #ffe66d; }
+        .player-piece.p4 { background: #95e1d3; }
+
+        /* 当前选中高亮 */
+        .cell.current {
+            border-color: #ff6b9d;
+            box-shadow: 0 0 20px rgba(255, 107, 157, 0.6);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* 控制面板 */
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .panel-card {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 20px rgba(255, 107, 157, 0.15);
+        }
+
+        .panel-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ff6b9d;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 玩家管理 */
+        .player-input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .player-input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 2px solid #ffe0f0;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .player-input:focus {
+            border-color: #ff6b9d;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b9d, #ff8fab);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 157, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-large {
+            padding: 16px 32px;
+            font-size: 18px;
+            width: 100%;
+        }
+
+        /* 玩家列表 */
+        .player-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .player-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 10px;
+            background: #f8f8f8;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .player-item:hover {
+            background: #ffe0f0;
+        }
+
+        .player-item.active {
+            background: linear-gradient(135deg, #ffe0f0, #ffcce0);
+            border: 2px solid #ff6b9d;
+        }
+
+        .player-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .player-info {
+            flex: 1;
+        }
+
+        .player-name {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .player-pos {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .player-delete {
+            color: #ff6b6b;
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        /* 骰子 */
+        .dice-section {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .dice {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: white;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            transition: transform 0.1s;
+        }
+
+        .dice.rolling {
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-15deg); }
+            75% { transform: rotate(15deg); }
+        }
+
+        .current-player {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .current-player span {
+            color: #ff6b9d;
+            font-weight: bold;
+        }
+
+        /* 日志 */
+        .log-container {
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 13px;
+        }
+
+        .log-item {
+            padding: 8px;
+            border-bottom: 1px solid #f0f0f0;
+            color: #666;
+        }
+
+        .log-item:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #999;
+            font-size: 11px;
+        }
+
+        /* 事件弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 32px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            animation: popIn 0.3s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff6b9d;
+            margin-bottom: 12px;
+        }
+
+        .modal-desc {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 24px;
+        }
+
+        /* 设置面板 */
+        .settings-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: white;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            cursor: pointer;
+            font-size: 20px;
+            z-index: 100;
+        }
+
+        .settings-panel {
+            display: none;
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            width: 300px;
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+
+        .settings-panel.show {
+            display: block;
+        }
+
+        .cell-editor {
+            margin-top: 12px;
+        }
+
+        .cell-edit-item {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .cell-edit-item input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .cell-edit-item select {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 600px) {
+            .board {
+                gap: 4px;
+            }
+            
+            .cell {
+                font-size: 10px;
+            }
+            
+            .cell-icon {
+                font-size: 16px;
+            }
+            
+            .cell-text {
+                font-size: 9px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="settings-btn" onclick="toggleSettings()">⚙️</button>
+    
+    <div class="settings-panel" id="settingsPanel">
+        <h3 style="margin-bottom: 12px; color: #ff6b9d;">🎨 格子设置</h3>
+        <div class="cell-editor" id="cellEditor">
+            <!-- 动态生成格子编辑器 -->
+        </div>
+        <button class="btn btn-primary" style="width: 100%; margin-top: 12px;" onclick="saveCellSettings()">保存设置</button>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🎮 心动盲盒大富翁</h1>
+        </div>
+
+        <div class="main-layout">
+            <div class="board-section">
+                <div class="board" id="board">
+                    <!-- 棋盘格子动态生成 -->
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <!-- 玩家管理 -->
+                <div class="panel-card">
+                    <div class="panel-title">👤 玩家管理</div>
+                    <div class="player-input-group">
+                        <input type="text" class="player-input" id="playerName" placeholder="输入玩家昵称" maxlength="8">
+                        <button class="btn btn-primary" onclick="addPlayer()">添加</button>
+                    </div>
+                    <div class="player-list" id="playerList">
+                        <div class="empty-state">还没有玩家，快添加一个吧~</div>
+                    </div>
+                </div>
+
+                <!-- 骰子控制 -->
+                <div class="panel-card">
+                    <div class="panel-title">🎲 游戏控制</div>
+                    <div class="dice-section">
+                        <div class="dice" id="dice">🎲</div>
+                        <div class="current-player" id="currentPlayer">请选择玩家开始游戏</div>
+                        <button class="btn btn-primary btn-large" id="rollBtn" onclick="rollDice()" disabled>请先添加玩家</button>
+                    </div>
+                </div>
+
+                <!-- 游戏日志 -->
+                <div class="panel-card">
+                    <div class="panel-title">📜 游戏日志</div>
+                    <div class="log-container" id="logContainer">
+                        <div class="empty-state">游戏开始后会显示日志~</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 事件弹窗 -->
+    <div class="modal" id="eventModal">
+        <div class="modal-content">
+            <div class="modal-icon" id="modalIcon">🎁</div>
+            <div class="modal-title" id="modalTitle">事件标题</div>
+            <div class="modal-desc" id="modalDesc">事件描述</div>
+            <button class="btn btn-primary btn-large" onclick="closeModal()">确定</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 游戏配置 ====================
+        const BOARD_SIZE = 36; // 6x6 棋盘
+        const COLS = 6;
+        
+        // 默认格子配置
+        let cells = [
+            { id: 0, name: "起点", type: "start", icon: "🏁", color: "", description: "游戏开始！" },
+            { id: 1, name: "亲亲", type: "interaction", icon: "💋", color: "", description: "主播亲亲摄像头" },
+            { id: 2, name: "喵喵叫", type: "talent", icon: "🐱", color: "", description: "主播学猫叫三声" },
+            { id: 3, name: "盲盒", type: "reward", icon: "🎁", color: "", description: "获得神秘盲盒奖励" },
+            { id: 4, name: "前进3步", type: "chance", icon: "➡️", color: "", description: "幸运！前进3步" },
+            { id: 5, name: "喝茶休息", type: "normal", icon: "🍵", color: "", description: "休息一下，跳过一轮" },
+            { id: 6, name: "真心话", type: "truth", icon: "❓", color: "", description: "回答观众一个真心话" },
+            { id: 7, name: "撒娇八连", type: "interaction", icon: "🎀", color: "", description: "主播表演撒娇八连" },
+            { id: 8, name: "唱歌", type: "talent", icon: "🎤", color: "", description: "唱一首喜欢的歌" },
+            { id: 9, name: "后退2步", type: "chance", icon: "⬅️", color: "", description: "糟糕！后退2步" },
+            { id: 10, name: "叫老公", type: "interaction", icon: "👔", color: "", description: "甜甜地叫一声老公" },
+            { id: 11, name: "盲盒", type: "reward", icon: "🎁", color: "", description: "获得神秘盲盒奖励" },
+            { id: 12, name: "跳舞", type: "talent", icon: "💃", color: "", description: "跳一段小舞蹈" },
+            { id: 13, name: "再掷一次", type: "chance", icon: "🎲", color: "", description: "运气爆棚！再掷一次" },
+            { id: 14, name: "比心", type: "interaction", icon: "🫰", color: "", description: "给观众比心" },
+            { id: 15, name: "大冒险", type: "truth", icon: "😈", color: "", description: "完成观众指定的大冒险" },
+            { id: 16, name: "飞吻", type: "interaction", icon: "😘", color: "", description: "送出一个飞吻" },
+            { id: 17, name: "红包", type: "reward", icon: "🧧", color: "", description: "获得现金红包奖励" },
+            { id: 18, name: "学狗叫", type: "talent", icon: "🐕", color: "", description: "学小狗叫三声" },
+            { id: 19, name: "表白", type: "interaction", icon: "💌", color: "", description: "向观众表白30秒" },
+            { id: 20, name: "冻结", type: "normal", icon: "❄️", color: "", description: "被冻结一轮，不能行动" },
+            { id: 21, name: "盲盒", type: "reward", icon: "🎁", color: "", description: "获得神秘盲盒奖励" },
+            { id: 22, name: "模仿秀", type: "talent", icon: "🎭", color: "", description: "模仿一位明星" },
+            { id: 23, name: "贴贴", type: "interaction", icon: "🥰", color: "", description: "和屏幕贴贴" },
+            { id: 24, name: "回到起点", type: "chance", icon: "🔄", color: "", description: "倒霉！回到起点" },
+            { id: 25, name: "卖萌", type: "interaction", icon: "🥺", color: "", description: "超可爱卖萌" },
+            { id: 26, name: "红包雨", type: "reward", icon: "💰", color: "", description: "下一场红包雨" },
+            { id: 27, name: "才艺展示", type: "talent", icon: "✨", color: "", description: "展示任意才艺" },
+            { id: 28, name: "真心话", type: "truth", icon: "❓", color: "", description: "回答一个犀利问题" },
+            { id: 29, name: "叫老婆", type: "interaction", icon: "👗", color: "", description: "甜甜地叫一声老婆" },
+            { id: 30, name: "双倍奖励", type: "chance", icon: "2️⃣", color: "", description: "下个奖励翻倍" },
+            { id: 31, name: "求抱抱", type: "interaction", icon: "🤗", color: "", description: "做出求抱抱的动作" },
+            { id: 32, name: "限定盲盒", type: "reward", icon: "💎", color: "", description: "获得限定版盲盒" },
+            { id: 33, name: "神秘事件", type: "chance", icon: "❔", color: "", description: "随机触发一个神秘事件" },
+            { id: 34, name: "终极大奖", type: "reward", icon: "🏆", color: "", description: "终极大奖预告" },
+            { id: 35, name: "166红包", type: "end", icon: "🎯", color: "", description: "恭喜通关！获得166元红包" }
+        ];
+
+        // ==================== 游戏状态 ====================
+        let players = [];
+        let currentPlayerIndex = -1;
+        let isRolling = false;
+        let logs = [];
+
+        // ==================== 初始化 ====================
+        function init() {
+            loadFromStorage();
+            renderBoard();
+            renderPlayers();
+            renderCellEditor();
+            updateCurrentPlayer();
+        }
+
+        // ==================== 棋盘渲染 ====================
+        function renderBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+
+            // 蛇形布局：偶数行从左到右，奇数行从右到左
+            for (let row = 0; row < COLS; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    let index;
+                    if (row % 2 === 0) {
+                        index = row * COLS + col;
+                    } else {
+                        index = row * COLS + (COLS - 1 - col);
+                    }
+
+                    if (index >= cells.length) break;
+
+                    const cell = cells[index];
+                    const cellEl = document.createElement('div');
+                    cellEl.className = `cell ${cell.type}`;
+                    cellEl.id = `cell-${index}`;
+                    cellEl.innerHTML = `
+                        <span class="cell-number">${index}</span>
+                        <span class="cell-icon">${cell.icon}</span>
+                        <span class="cell-text">${cell.name}</span>
+                    `;
+
+                    // 显示玩家棋子
+                    players.forEach((player, pIdx) => {
+                        if (player.position === index) {
+                            const piece = document.createElement('div');
+                            piece.className = `player-piece p${(pIdx % 4) + 1}`;
+                            piece.textContent = player.name.charAt(0);
+                            piece.style.left = `${10 + (pIdx * 8)}px`;
+                            piece.style.top = `${10 + (pIdx * 4)}px`;
+                            piece.id = `piece-${player.id}`;
+                            cellEl.appendChild(piece);
+                        }
+                    });
+
+                    board.appendChild(cellEl);
+                }
+            }
+
+            highlightCurrentCell();
+        }
+
+        // 高亮当前玩家所在格子
+        function highlightCurrentCell() {
+            document.querySelectorAll('.cell').forEach(c => c.classList.remove('current'));
+            if (currentPlayerIndex >= 0 && currentPlayerIndex < players.length) {
+                const pos = players[currentPlayerIndex].position;
+                const cell = document.getElementById(`cell-${pos}`);
+                if (cell) cell.classList.add('current');
+            }
+        }
+
+        // ==================== 玩家管理 ====================
+        function addPlayer() {
+            const input = document.getElementById('playerName');
+            const name = input.value.trim();
+
+            if (!name) {
+                alert('请输入玩家昵称');
+                return;
+            }
+
+            if (players.length >= 8) {
+                alert('最多支持8个玩家');
+                return;
+            }
+
+            const player = {
+                id: Date.now().toString(),
+                name: name,
+                position: 0,
+                history: [0],
+                status: 'playing'
+            };
+
+            players.push(player);
+            input.value = '';
+
+            if (players.length === 1) {
+                currentPlayerIndex = 0;
+            }
+
+            renderPlayers();
+            renderBoard();
+            updateCurrentPlayer();
+            saveToStorage();
+            addLog(`玩家 "${name}" 加入游戏`);
+        }
+
+        function deletePlayer(id) {
+            const idx = players.findIndex(p => p.id === id);
+            if (idx === -1) return;
+
+            const name = players[idx].name;
+            players.splice(idx, 1);
+
+            if (currentPlayerIndex >= players.length) {
+                currentPlayerIndex = players.length - 1;
+            }
+            if (currentPlayerIndex < 0 && players.length > 0) {
+                currentPlayerIndex = 0;
+            }
+
+            renderPlayers();
+            renderBoard();
+            updateCurrentPlayer();
+            saveToStorage();
+            addLog(`玩家 "${name}" 离开游戏`);
+        }
+
+        function selectPlayer(index) {
+            currentPlayerIndex = index;
+            renderPlayers();
+            renderBoard();
+            updateCurrentPlayer();
+        }
+
+        function renderPlayers() {
+            const list = document.getElementById('playerList');
+            
+            if (players.length === 0) {
+                list.innerHTML = '<div class="empty-state">还没有玩家，快添加一个吧~</div>';
+                return;
+            }
+
+            list.innerHTML = players.map((player, idx) => `
+                <div class="player-item ${idx === currentPlayerIndex ? 'active' : ''}" onclick="selectPlayer(${idx})">
+                    <div class="player-avatar" style="background: ${getPlayerColor(idx)}">${player.name.charAt(0)}</div>
+                    <div class="player-info">
+                        <div class="player-name">${player.name}</div>
+                        <div class="player-pos">第 ${player.position} 格</div>
+                    </div>
+                    <span class="player-delete" onclick="event.stopPropagation(); deletePlayer('${player.id}')">✕</span>
+                </div>
+            `).join('');
+        }
+
+        function getPlayerColor(idx) {
+            const colors = ['#ff6b6b', '#4ecdc4', '#ffe66d', '#95e1d3', '#ff6b9d', '#a8edea', '#d299c2', '#f093fb'];
+            return colors[idx % colors.length];
+        }
+
+        function updateCurrentPlayer() {
+            const el = document.getElementById('currentPlayer');
+            const btn = document.getElementById('rollBtn');
+
+            if (players.length === 0) {
+                el.textContent = '请选择玩家开始游戏';
+                btn.textContent = '请先添加玩家';
+                btn.disabled = true;
+            } else if (currentPlayerIndex >= 0) {
+                const player = players[currentPlayerIndex];
+                el.innerHTML = `当前玩家：<span>${player.name}</span>`;
+                btn.textContent = '🎲 掷骰子';
+                btn.disabled = isRolling;
+            }
+        }
+
+        // ==================== 骰子功能 ====================
+        function rollDice() {
+            if (isRolling || players.length === 0 || currentPlayerIndex < 0) return;
+
+            isRolling = true;
+            updateCurrentPlayer();
+
+            const dice = document.getElementById('dice');
+            const player = players[currentPlayerIndex];
+
+            dice.classList.add('rolling');
+
+            // 动画期间快速切换数字
+            let rollCount = 0;
+            const rollInterval = setInterval(() => {
+                dice.textContent = Math.floor(Math.random() * 6) + 1;
+                rollCount++;
+
+                if (rollCount >= 10) {
+                    clearInterval(rollInterval);
+                    finishRoll();
+                }
+            }, 100);
+        }
+
+        function finishRoll() {
+            const dice = document.getElementById('dice');
+            const player = players[currentPlayerIndex];
+            const roll = Math.floor(Math.random() * 6) + 1;
+
+            dice.textContent = roll;
+            dice.classList.remove('rolling');
+
+            addLog(`${player.name} 掷出了 ${roll} 点`);
+
+            // 计算新位置
+            let newPos = player.position + roll;
+            let passedEnd = false;
+
+            if (newPos >= cells.length - 1) {
+                newPos = cells.length - 1;
+                passedEnd = true;
+            }
+
+            // 移动棋子
+            movePlayer(player, newPos, () => {
+                // 触发格子事件
+                setTimeout(() => {
+                    triggerCellEvent(player, passedEnd);
+                }, 300);
+            });
+        }
+
+        function movePlayer(player, newPos, callback) {
+            const oldPos = player.position;
+            player.position = newPos;
+            player.history.push(newPos);
+
+            // 重新渲染棋盘以更新棋子位置
+            renderBoard();
+            renderPlayers();
+            saveToStorage();
+
+            if (callback) callback();
+        }
+
+        // ==================== 格子事件 ====================
+        function triggerCellEvent(player, passedEnd) {
+            const cell = cells[player.position];
+
+            if (passedEnd || cell.type === 'end') {
+                showModal('🏆', '恭喜通关！', `${player.name} 到达终点，${cell.description}`);
+                player.status = 'finished';
+${player.name} 通关游戏！获得166元红包！`);
+                isRolling = false;
+                updateCurrentPlayer();
+                return;
+            }
+
+            // 特殊格子效果处理
+            let extraMsg = '';
+            switch(cell.type) {
+                case 'chance':
+                    if (cell.name.includes('前进')) {
+                        const steps = parseInt(cell.name.match(/\d+/)?.[0] || 3);
+                        const targetPos = Math.min(player.position + steps, cells.length - 1);
+                        movePlayer(player, targetPos, null);
+                        extraMsg = `，额外前进${steps}格！`;
+                    } else if (cell.name.includes('后退')) {
+                        const steps = parseInt(cell.name.match(/\d+/)?.[0] || 2);
+                        const targetPos = Math.max(player.position - steps, 0);
+                        movePlayer(player, targetPos, null);
+                        extraMsg = `，后退${steps}格！`;
+                    } else if (cell.name.includes('回到起点')) {
+                        movePlayer(player, 0, null);
+                        extraMsg = `，回到起点！`;
+                    } else if (cell.name.includes('再掷一次')) {
+                        extraMsg = `，获得再掷一次的机会！`;
+                    }
+                    break;
+            }
+
+            showModal(cell.icon, cell.name, `${player.name} 触发事件：${cell.description}${extraMsg}`);
+            addLog(`${player.name} 到达「${cell.name}」：${cell.description}${extraMsg}`);
+
+            // 如果不是"再掷一次"，切换到下一个玩家
+            if (!cell.name.includes('再掷一次')) {
+                nextPlayer();
+            }
+
+            isRolling = false;
+            updateCurrentPlayer();
+        }
+
+        // ==================== 玩家切换 ====================
+        function nextPlayer() {
+            if (players.length === 0) return;
+            
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+            renderPlayers();
+            renderBoard();
+            updateCurrentPlayer();
+        }
+
+        // ==================== 弹窗 ====================
+        function showModal(icon, title, desc) {
+            document.getElementById('modalIcon').textContent = icon;
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalDesc').textContent = desc;
+            document.getElementById('eventModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('eventModal').classList.remove('show');
+        }
+
+        // ==================== 日志 ====================
+        function addLog(message) {
+            const time = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            logs.unshift({ time, message });
+            if (logs.length > 50) logs.pop();
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('logContainer');
+            if (logs.length === 0) {
+                container.innerHTML = '<div class="empty-state">游戏开始后会显示日志~</div>';
+                return;
+            }
+            container.innerHTML = logs.map(log => `
+                <div class="log-item">
+                    <span class="log-time">${log.time}</span> ${log.message}
+                </div>
+            `).join('');
+        }
+
+        // ==================== 设置面板 ====================
+        function toggleSettings() {
+            document.getElementById('settingsPanel').classList.toggle('show');
+        }
+
+        function renderCellEditor() {
+            const editor = document.getElementById('cellEditor');
+            editor.innerHTML = cells.map((cell, idx) => `
+                <div class="cell-edit-item">
+                    <span style="width: 24px; color: #999;">${idx}</span>
+                    <input type="text" value="${cell.name}" id="cell-name-${idx}" placeholder="名称">
+                    <input type="text" value="${cell.icon}" id="cell-icon-${idx}" placeholder="图标" style="width: 50px;">
+                    <select id="cell-type-${idx}">
+                        <option value="start" ${cell.type === 'start' ? 'selected' : ''}>起点</option>
+                        <option value="normal" ${cell.type === 'normal' ? 'selected' : ''}>普通</option>
+                        <option value="reward" ${cell.type === 'reward' ? 'selected' : ''}>奖励</option>
+                        <option value="interaction" ${cell.type === 'interaction' ? 'selected' : ''}>互动</option>
+                        <option value="talent" ${cell.type === 'talent' ? 'selected' : ''}>才艺</option>
+                        <option value="truth" ${cell.type === 'truth' ? 'selected' : ''}>真心话</option>
+                        <option value="chance" ${cell.type === 'chance' ? 'selected' : ''}>机会</option>
+                        <option value="end" ${cell.type === 'end' ? 'selected' : ''}>终点</option>
+                    </select>
+                </div>
+                <input type="text" value="${cell.description}" id="cell-desc-${idx}" placeholder="事件描述" style="width: 100%; margin-bottom: 8px; padding: 6px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px;">
+            `).join('');
+        }
+
+        function saveCellSettings() {
+            cells = cells.map((cell, idx) => ({
+                ...cell,
+                name: document.getElementById(`cell-name-${idx}`).value,
+                icon: document.getElementById(`cell-icon-${idx}`).value,
+                type: document.getElementById(`cell-type-${idx}`).value,
+                description: document.getElementById(`cell-desc-${idx}`).value
+            }));
+            
+            saveToStorage();
+            renderBoard();
+            toggleSettings();
+            addLog('格子设置已保存');
+        }
+
+        // ==================== 本地存储 ====================
+        function saveToStorage() {
+            localStorage.setItem('blindBox_cells', JSON.stringify(cells));
+            localStorage.setItem('blindBox_players', JSON.stringify(players));
+            localStorage.setItem('blindBox_currentPlayer', currentPlayerIndex);
+        }
+
+        function loadFromStorage() {
+            const savedCells = localStorage.getItem('blindBox_cells');
+            const savedPlayers = localStorage.getItem('blindBox_players');
+            const savedCurrent = localStorage.getItem('blindBox_currentPlayer');
+
+            if (savedCells) {
+                cells = JSON.parse(savedCells);
+            }
+            if (savedPlayers) {
+                players = JSON.parse(savedPlayers);
+            }
+            if (savedCurrent !== null) {
+                currentPlayerIndex = parseInt(savedCurrent);
+            }
+        }
+
+        // ==================== 键盘快捷键 ====================
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !e.target.matches('input')) {
+                e.preventDefault();
+                rollDice();
+            }
+            if (e.code === 'Escape') {
+                closeModal();
+                document.getElementById('settingsPanel').classList.remove('show');
+            }
+        });
+
+        // 点击空白关闭弹窗
+        document.getElementById('eventModal').addEventListener('click', (e) => {
+            if (e.target.id === 'eventModal') closeModal();
+        });
+
+        // 初始化
+        init();
+    </script>
+</body>
+</html>
